@@ -1,0 +1,42 @@
+name: build
+on: [push, workflow_dispatch]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # sdkmanager は新しい Java が必要なので、JDK 8 に切り替える前に実行
+      - name: Install Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-28" "build-tools;28.0.3"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Download cacert.pem
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://curl.se/ca/cacert.pem
+          curl -fsSLO https://curl.se/ca/cacert.pem.sha256
+          sha256sum -c cacert.pem.sha256
+          mkdir -p "$GITHUB_WORKSPACE/app/src/main/res/raw"
+          cp cacert.pem "$GITHUB_WORKSPACE/app/src/main/res/raw/cacert.pem"
+
+      - name: Download Gradle 4.10.3
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://services.gradle.org/distributions/gradle-4.10.3-bin.zip
+          unzip -q gradle-4.10.3-bin.zip
+
+      - name: Build
+        run: '"$RUNNER_TEMP/gradle-4.10.3/bin/gradle" --no-daemon --stacktrace :app:assembleDebug'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rssreader-apk
+          path: app/build/outputs/apk/debug/*.apk
