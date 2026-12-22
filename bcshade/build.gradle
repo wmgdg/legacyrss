@@ -1,1 +1,18 @@
+// Android 2.3 は OS 内部に古い org.bouncycastle.* を持ち、同名クラスは OS 側が優先される。
+// そのため Bouncy Castle 全体を legacy.bc.* にリネームした jar を作る。
+apply plugin: 'java'
+apply plugin: 'com.github.johnrengelman.shadow'
 
+sourceCompatibility = 1.7
+targetCompatibility = 1.7
+
+dependencies {
+    // shadow 4.x が同梱するのは runtime 構成なので compile を使う
+    compile 'org.bouncycastle:bctls-jdk15on:1.70'
+}
+
+shadowJar {
+    relocate 'org.bouncycastle', 'legacy.bc'
+    exclude 'META-INF/**'      // 署名ファイル、Java 9+ 用クラス
+    exclude 'module-info.class'
+}
