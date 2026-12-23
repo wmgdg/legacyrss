@@ -7,6 +7,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # リポジトリ直下に zip があれば展開して、その中身でビルドする
+      - name: Unzip project
+        run: |
+          for z in *.zip; do
+            if [ -e "$z" ]; then unzip -o -q "$z"; fi
+          done
+
       # sdkmanager は新しい Java が必要なので、JDK 8 に切り替える前に実行
       - name: Install Android SDK
         run: |
@@ -34,7 +41,13 @@ jobs:
           unzip -q gradle-4.10.3-bin.zip
 
       - name: Build
-        run: '"$RUNNER_TEMP/gradle-4.10.3/bin/gradle" --no-daemon --stacktrace :app:assembleDebug'
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/gradle-4.10.3/bin/gradle" --no-daemon :app:assembleDebug 2>&1 | tee build.log || {
+            echo "===== ERRORS ====="
+            grep -E -A8 "error:|What went wrong" build.log
+            exit 1
+          }
 
       - uses: actions/upload-artifact@v4
         with:
