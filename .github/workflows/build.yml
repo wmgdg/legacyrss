@@ -11,8 +11,15 @@ jobs:
       - name: Unzip project
         run: |
           for z in *.zip; do
-            if [ -e "$z" ]; then unzip -o -q "$z"; fi
+            [ -e "$z" ] || continue
+            tmp=$(mktemp -d)
+            unzip -q "$z" -d "$tmp"
+            found=$(find "$tmp" -name settings.gradle -not -path '*/__MACOSX/*' | head -n 1)
+            if [ -z "$found" ]; then echo "settings.gradle not found in $z"; exit 1; fi
+            cp -R "$(dirname "$found")"/. .
+            echo "Extracted $z"
           done
+          grep -q ItemsActivity app/src/main/AndroidManifest.xml && echo "v2 sources OK"
 
       # sdkmanager は新しい Java が必要なので、JDK 8 に切り替える前に実行
       - name: Install Android SDK
