@@ -14,3 +14,6 @@
 
 # Android に無い javax.naming / 新しい javax.net.ssl への参照 (未使用)
 -dontwarn legacy.bc.**
+
+# エラー詳細に行番号を出す
+-keepattributes SourceFile,LineNumberTable
